@@ -5,6 +5,7 @@ name: chimera waterbox core
 # tests/make-test-content.py (a ColecoVision cartridge, stand-ins for the
 # ColecoVision BIOS and the ADAM's EOS and SmartWriter ROMs, a disk and a data
 # pack), so they need nothing provisioned and run on public runners.
+# The frontend job also runs Chimera's turbo states check on the cartridge.
 # What a runner cannot run: a game with Coleco's own BIOS and ROMs, which
 # may not be distributed (docs/PLAN.md says which were run, and where).
 

@@ -7,6 +7,7 @@
 #   input:frontend     the same, holding two of player 1's buttons
 #   settings:region    a PAL project (a setting that makes another machine)
 #   adam:frontend      an ADAM project with a disk and a data pack
+#   turbo-states       Chimera's turbo states check on a cartridge's project
 # and keybinds: the package's bindings are the machine's when nobody changed
 # them. The programs and firmware are this repository's own
 # (tests/make-test-content.py); no Coleco ROM is used.
@@ -171,6 +172,21 @@ elif ! run_window adam "$adam_cfg" ADAM "Main RAM"; then
 	report "adam:frontend" FAIL "no OK from the window (see tests/work/adam.log)"
 else
 	compare "adam:frontend" adam "$frames frames of the ADAM with a disk and a data pack: Main RAM identical to the native reference"
+fi
+
+# --- a Turbo seek runs frames without drawing them and stores states on the
+# way: each must be the same bytes as a state stored after the same frames
+# drawn. The cartridge shows its frame count, so its picture changes; the
+# overscan setting makes the picture's size other than the one at power-on. ---
+"$crun" --project "$content/base.chimeraProject" "$package" "${cv_fw[@]}" --files "$content" --frames 300 \
+	--record "$work/turbo.txt" > "$work/turbo.log" 2>&1
+if make_project turbo '{"overscan":"full320"}' "$content/cv-test.col" --movie "$work/turbo.txt" "${cv_fw[@]}" \
+	&& "$crun" --project "$content/turbo.chimeraProject" "$package" "${cv_fw[@]}" --files "$content" \
+		--check-turbo-states 100,200,300 > "$work/turbo.check.txt" 2>&1 \
+	&& [ "$(grep -c ': the same' "$work/turbo.check.txt")" = 3 ]; then
+	report "turbo-states" PASS "states stored at frames 100, 200 and 300 are the same bytes drawn or not"
+else
+	report "turbo-states" FAIL "$(grep -m1 '^chimera-run:' "$work/turbo.check.txt" 2> /dev/null || echo "the check did not run (see tests/work/turbo.log)")"
 fi
 
 # --- the bindings the package ships are the machine's when nobody changed them ---

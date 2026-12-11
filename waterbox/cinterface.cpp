@@ -76,8 +76,13 @@ static char g_loadError[512];
 static Cartridge::ForceConfiguration g_config;
 
 /* The picture: Gearcoleco converts straight into Chimera's byte order
- * (B, G, R, A). The largest it draws is 512x288 (the F18A). */
-static uint32_t g_video[GC_VIDEO_MAX_WIDTH * GC_VIDEO_MAX_HEIGHT];
+ * (B, G, R, A). The largest it draws is 512x288 (the F18A). It is in no
+ * savestate: a Turbo seek runs frames without drawing them, and a state
+ * stored on the way must be the same bytes as one stored after the same
+ * frames drawn. Every frame drawn writes the picture again and nothing reads
+ * it back, so it is only output. Its size stays in the state and is worked
+ * out on every frame, drawn or not. */
+ECL_INVISIBLE static uint32_t g_video[GC_VIDEO_MAX_WIDTH * GC_VIDEO_MAX_HEIGHT];
 static int g_vwidth = GC_RESOLUTION_WIDTH, g_vheight = GC_RESOLUTION_HEIGHT;
 /* Turbo: the frontend's choice for the moment, not part of the machine. */
 ECL_INVISIBLE static int g_render = 1;
@@ -496,13 +501,10 @@ ECL_EXPORT void FrameAdvance(uint64_t packed)
 	g_audioValues = 0;
 	g_core->RunToVBlank((u8 *)g_video, g_audio, &g_audioValues, NULL, g_render != 0);
 
-	if (g_render)
-	{
-		GC_RuntimeInfo info;
-		g_core->GetRuntimeInfo(info);
-		g_vwidth = info.screen_width;
-		g_vheight = info.screen_height;
-	}
+	GC_RuntimeInfo info;
+	g_core->GetRuntimeInfo(info);
+	g_vwidth = info.screen_width;
+	g_vheight = info.screen_height;
 }
 
 /* Turbo skips the conversion of the video chip's own picture into ours,

@@ -269,3 +269,28 @@ presses dropped, the media left out of the save data, PAL ignored) gave
   the machine started, with the core's messages. run-gate.sh 38 ok,
   run-local.sh 7 ok, run-frontend.sh 6 ok, contract tests 24 pass. Not
   run: the window's dialogs clicked by a person, and the Firmware page.
+- 2026-12-11: the picture handed out is in no state. Chimera's Turbo seek
+  runs frames without drawing them (`SetRenderingEnabled(0)`) and stores
+  states on the way. The picture handed out (`g_video`) was in memory a
+  state holds, and its size (`g_vwidth`, `g_vheight`) was worked out only on
+  a frame drawn, so a state stored on such a frame held the last picture
+  drawn before the seek and, with overscan on, the size at power-on. A state
+  stored on the same frame played normally held that frame's. The machine
+  was the same, but the states were not the same bytes, and TAStudio's state
+  history check reported them as bad. Every frame drawn writes the picture
+  again and nothing reads it back, so it is now `ECL_INVISIBLE`; the size
+  stays in the state and is worked out on every frame, drawn or not. States
+  with every frame drawn (300 frames of the test programs) shrank: the
+  cartridge's from 509,338 to 308,634 bytes, with overscan from 619,930 to
+  308,634, the F18A's from 464,282 to 263,578, the ADAM's from 521,626 to
+  320,922. The owner decided that every core's test script runs Chimera's
+  check for this (user-decided, 2026-12-10): run-frontend.sh's
+  `turbo-states` records 300 frames of the test cartridge (it shows its
+  frame count, so its picture changes) and runs `chimera-run
+  --check-turbo-states 100,200,300` on a project with overscan on, so that
+  the size differs from the one at power-on (under half a second). By hand
+  the same check passed on the cartridge without overscan, PAL, the Super
+  Game Module program, the F18A and the ADAM. Broken on purpose: with the
+  picture put back into the state the test failed naming `g_video`; with
+  the size worked out only on frames drawn it failed naming `g_vwidth` and
+  `g_vheight`.
